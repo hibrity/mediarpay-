@@ -1,0 +1,236 @@
+openapi: 3.0.3
+info:
+  title: Viese Payments API
+  version: 1.0.0
+  description: API unificada para pagamentos, splits, saldos de contas e payouts.
+servers:
+  - url: /
+security:
+  - bearerAuth: []
+paths:
+  /v1/payments:
+    post:
+      summary: Criar um pagamento
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentRequest'
+      responses:
+        '201':
+          description: Pagamento criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentResponse'
+        '400':
+          description: Requisição inválida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/splits:
+    post:
+      summary: Registrar um split contábil
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SplitRequest'
+      responses:
+        '201':
+          description: Split registrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SplitResponse'
+        '400':
+          description: Requisição inválida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/accounts/{id}/balance:
+    get:
+      summary: Consultar saldo disponível de uma conta
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Saldo da conta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BalanceResponse'
+        '404':
+          description: Conta não encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/payouts:
+    post:
+      summary: Criar um payout
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayoutRequest'
+      responses:
+        '201':
+          description: Payout enfileirado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayoutResponse'
+        '400':
+          description: Requisição inválida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    PaymentRequest:
+      type: object
+      required:
+        - tenant_id
+        - idempotency_key
+        - amount
+        - currency
+      properties:
+        tenant_id:
+          type: string
+          format: uuid
+        idempotency_key:
+          type: string
+        amount:
+          type: number
+          format: double
+          exclusiveMinimum: 0
+        currency:
+          type: string
+          minLength: 3
+          maxLength: 3
+        metadata:
+          type: object
+          additionalProperties: true
+    PaymentResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [pending, processing, succeeded, failed, reversed]
+        amount:
+          type: number
+          format: double
+        currency:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    SplitRequest:
+      type: object
+      required:
+        - transaction_id
+        - postings
+      properties:
+        transaction_id:
+          type: string
+          format: uuid
+        postings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Posting'
+    Posting:
+      type: object
+      required:
+        - source
+        - destination
+        - amount
+        - asset
+      properties:
+        source:
+          type: string
+        destination:
+          type: string
+        amount:
+          type: number
+          format: double
+        asset:
+          type: string
+    SplitResponse:
+      type: object
+      properties:
+        transaction_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        splits:
+          type: array
+          items:
+            $ref: '#/components/schemas/Posting'
+    BalanceResponse:
+      type: object
+      properties:
+        account_id:
+          type: string
+        available:
+          type: number
+          format: double
+        currency:
+          type: string
+    PayoutRequest:
+      type: object
+      required:
+        - transaction_id
+        - destination
+        - amount
+        - currency
+      properties:
+        transaction_id:
+          type: string
+          format: uuid
+        destination:
+          type: string
+        amount:
+          type: number
+          format: double
+          exclusiveMinimum: 0
+        currency:
+          type: string
+          minLength: 3
+          maxLength: 3
+    PayoutResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [queued, processing, sent, failed, cancelled]
+        reference:
+          type: string
+          nullable: true
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
