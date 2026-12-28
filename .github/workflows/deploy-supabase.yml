@@ -22,47 +22,21 @@ jobs:
       - name: Configurar secrets das Edge Functions
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          HYPERSWITCH_BASE_URL: ${{ secrets.HYPERSWITCH_BASE_URL }}
-          HYPERSWITCH_API_KEY: ${{ secrets.HYPERSWITCH_API_KEY }}
-          HYPERSWITCH_WEBHOOK_SECRET: ${{ secrets.HYPERSWITCH_WEBHOOK_SECRET }}
-          FORMANCE_LEDGER_URL: ${{ secrets.FORMANCE_LEDGER_URL }}
-          FORMANCE_LEDGER_ID: ${{ secrets.FORMANCE_LEDGER_ID }}
-          FORMANCE_LEDGER_API_KEY: ${{ secrets.FORMANCE_LEDGER_API_KEY }}
-          FINERACT_BASE_URL: ${{ secrets.FINERACT_BASE_URL }}
-          FINERACT_PLATFORM_TENANT_ID: ${{ secrets.FINERACT_PLATFORM_TENANT_ID }}
-          FINERACT_BASIC_AUTH: ${{ secrets.FINERACT_BASIC_AUTH }}
-          FINERACT_BEARER_TOKEN: ${{ secrets.FINERACT_BEARER_TOKEN }}
-          OWNPAY_WEBHOOK_URL: ${{ secrets.OWNPAY_WEBHOOK_URL }}
-          OWNPAY_API_KEY: ${{ secrets.OWNPAY_API_KEY }}
-          MOOV_ACH_URL: ${{ secrets.MOOV_ACH_URL }}
-          MOOV_ACH_API_KEY: ${{ secrets.MOOV_ACH_API_KEY }}
-          PIX_CNAB_CONNECTOR_URL: ${{ secrets.PIX_CNAB_CONNECTOR_URL }}
-          PIX_CNAB_API_KEY: ${{ secrets.PIX_CNAB_API_KEY }}
+          ASAAS_BASE_URL: ${{ secrets.ASAAS_BASE_URL }}
+          STRIPE_BASE_URL: ${{ secrets.STRIPE_BASE_URL }}
+          EFI_BASE_URL: ${{ secrets.EFI_BASE_URL }}
         run: |
           supabase secrets set \
             SUPABASE_URL="$SUPABASE_URL" \
+            SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
             SUPABASE_SERVICE_ROLE_KEY="$SUPABASE_SERVICE_ROLE_KEY" \
-            HYPERSWITCH_BASE_URL="$HYPERSWITCH_BASE_URL" \
-            HYPERSWITCH_API_KEY="$HYPERSWITCH_API_KEY" \
-            HYPERSWITCH_WEBHOOK_SECRET="$HYPERSWITCH_WEBHOOK_SECRET" \
-            FORMANCE_LEDGER_URL="$FORMANCE_LEDGER_URL" \
-            FORMANCE_LEDGER_ID="$FORMANCE_LEDGER_ID" \
-            FORMANCE_LEDGER_API_KEY="$FORMANCE_LEDGER_API_KEY" \
-            FINERACT_BASE_URL="$FINERACT_BASE_URL" \
-            FINERACT_PLATFORM_TENANT_ID="$FINERACT_PLATFORM_TENANT_ID" \
-            FINERACT_BASIC_AUTH="$FINERACT_BASIC_AUTH" \
-            FINERACT_BEARER_TOKEN="$FINERACT_BEARER_TOKEN" \
-            OWNPAY_WEBHOOK_URL="$OWNPAY_WEBHOOK_URL" \
-            OWNPAY_API_KEY="$OWNPAY_API_KEY" \
-            MOOV_ACH_URL="$MOOV_ACH_URL" \
-            MOOV_ACH_API_KEY="$MOOV_ACH_API_KEY" \
-            PIX_CNAB_CONNECTOR_URL="$PIX_CNAB_CONNECTOR_URL" \
-            PIX_CNAB_API_KEY="$PIX_CNAB_API_KEY" \
+            ASAAS_BASE_URL="$ASAAS_BASE_URL" \
+            STRIPE_BASE_URL="$STRIPE_BASE_URL" \
+            EFI_BASE_URL="$EFI_BASE_URL" \
             --project-ref "$SUPABASE_PROJECT_REF"
-      - name: Publicar hyperswitch-webhook
-        run: supabase functions deploy hyperswitch-webhook --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt
-      - name: Publicar payment-orchestrator
-        run: supabase functions deploy payment-orchestrator --project-ref "$SUPABASE_PROJECT_REF"
-      - name: Publicar payout-worker
-        run: supabase functions deploy payout-worker --project-ref "$SUPABASE_PROJECT_REF"
+      - name: Publicar route-payment
+        run: supabase functions deploy route-payment --project-ref "$SUPABASE_PROJECT_REF"
+      - name: Publicar process-payout
+        run: supabase functions deploy process-payout --project-ref "$SUPABASE_PROJECT_REF"
