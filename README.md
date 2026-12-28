@@ -37,7 +37,7 @@ flowchart LR
 1. No Supabase, execute `supabase/migrations/20260101000000_init_mediarpay.sql` no SQL Editor.
 2. No GitHub, configure as secrets de Actions com os valores de `.env.example`.
 3. No Supabase, cadastre as secrets das Edge Functions.
-4. Cada push para `main` executa [deploy-pages.yml](.github/workflows/deploy-pages.yml) e [deploy-supabase.yml](.github/workflows/deploy-supabase.yml).
+4. Cada push para `main` executa [deploy-pages.yml](.github/workflows/deploy-pages.yml) para publicar a pasta `demo` e [deploy-supabase.yml](.github/workflows/deploy-supabase.yml) para migrations e Functions.
 5. Para Pix real, cadastre as chaves de Asaas ou Efí no painel do lojista; elas ficam no Vault.
 
 Nenhuma credencial real deve ser versionada.
