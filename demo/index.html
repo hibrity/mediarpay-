@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mediarpay — Demo</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, system-ui, sans-serif; background: #020617; color: #f8fafc; }
+    header { background: #0f172a; border-bottom: 1px solid #1e293b; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 20px; }
+    .brand { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 700; }
+    .dot { width: 32px; height: 32px; border-radius: 8px; background: #10b981; }
+    .badge { margin-left: auto; font-size: 12px; color: #fbbf24; background: #422006; padding: 6px 10px; border-radius: 999px; }
+    nav { display: flex; gap: 8px; flex-wrap: wrap; margin: 24px 0; }
+    button { border: 0; border-radius: 10px; padding: 10px 14px; background: #1e293b; color: #cbd5e1; cursor: pointer; }
+    button.active { background: #10b981; color: #020617; font-weight: 700; }
+    .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+    .card { background: #0f172a; border: 1px solid #1e293b; border-radius: 16px; padding: 20px; }
+    .label { color: #94a3b8; font-size: 14px; }
+    .value { margin-top: 8px; font-size: 26px; font-weight: 700; }
+    .green { color: #34d399; }
+    table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px; }
+    th, td { text-align: left; padding: 12px; border-bottom: 1px solid #1e293b; }
+    th { color: #94a3b8; }
+    .panel { background: #0f172a; border: 1px solid #1e293b; border-radius: 16px; padding: 20px; margin-top: 20px; }
+    input, select { width: 100%; margin-top: 6px; padding: 10px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: white; }
+    label { display: block; margin-bottom: 14px; color: #cbd5e1; font-size: 14px; }
+    .note { color: #fbbf24; font-size: 14px; margin-top: 16px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container brand">
+      <span class="dot"></span>
+      Mediarpay
+      <span class="badge">DEMO · dados fictícios</span>
+    </div>
+  </header>
+  <main class="container">
+    <nav>
+      <button class="active" data-tab="overview">Visão geral</button>
+      <button data-tab="gateways">Gateways</button>
+      <button data-tab="splits">Splits</button>
+      <button data-tab="payouts">Saques</button>
+    </nav>
+
+    <section id="overview">
+      <div class="grid">
+        <div class="card"><div class="label">Volume transacionado</div><div class="value">R$ 12.450,00</div></div>
+        <div class="card"><div class="label">Saldo disponível</div><div class="value green">R$ 10.582,50</div></div>
+        <div class="card"><div class="label">Saldo pendente</div><div class="value">R$ 450,00</div></div>
+        <div class="card"><div class="label">Taxa Mediarpay</div><div class="value">R$ 622,50</div></div>
+      </div>
+      <div class="panel">
+        <h2>Transações recentes</h2>
+        <table>
+          <thead><tr><th>Valor</th><th>Status</th><th>Gateway</th></tr></thead>
+          <tbody>
+            <tr><td>R$ 1.000,00</td><td>succeeded</td><td>Asaas</td></tr>
+            <tr><td>R$ 250,00</td><td>succeeded</td><td>Stripe</td></tr>
+            <tr><td>R$ 75,00</td><td>processing</td><td>Asaas</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="gateways" class="hidden">
+      <div class="panel">
+        <h2>Gateways & White-Label</h2>
+        <form onsubmit="event.preventDefault(); alert('Demo: gateway não será salvo.');">
+          <label>Nome da marca<input value="Minha Loja Demo" readonly /></label>
+          <label>Provedor
+            <select><option>Asaas</option><option>Stripe</option><option>Efí</option></select>
+          </label>
+          <label>Papel
+            <select><option>Primário</option><option>Secundário</option></select>
+          </label>
+          <label>Chave de API<input type="password" placeholder="Somente demonstração" /></label>
+          <button type="submit" style="background:#10b981;color:#020617;font-weight:700;">Salvar demo</button>
+        </form>
+        <p class="note">Na versão original, a chave é armazenada no Supabase Vault.</p>
+      </div>
+    </section>
+
+    <section id="splits" class="hidden">
+      <div class="panel">
+        <h2>Splits & Extrato</h2>
+        <table>
+          <thead><tr><th>Conta</th><th>Tipo</th><th>Valor</th></tr></thead>
+          <tbody>
+            <tr><td>@merchant:demo:available</td><td>credit</td><td>R$ 850,00</td></tr>
+            <tr><td>@marketplace:demo:fee</td><td>credit</td><td>R$ 100,00</td></tr>
+            <tr><td>@mediarpay:revenue</td><td>credit</td><td>R$ 50,00</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="payouts" class="hidden">
+      <div class="panel">
+        <h2>Solicitar saque</h2>
+        <p>Disponível demo: <strong class="green">R$ 10.582,50</strong></p>
+        <form onsubmit="event.preventDefault(); alert('Demo: saque não será processado.');">
+          <label>Valor<input type="number" value="100.00" /></label>
+          <label>Destino<input value="pix@demo.com" /></label>
+          <button type="submit" style="background:#10b981;color:#020617;font-weight:700;">Solicitar demo</button>
+        </form>
+      </div>
+    </section>
+  </main>
+  <script>
+    document.querySelectorAll('nav button').forEach((button) => {
+      button.addEventListener('click', () => {
+        document.querySelectorAll('nav button').forEach((item) => item.classList.remove('active'));
+        button.classList.add('active');
+        document.querySelectorAll('main section').forEach((section) => section.classList.add('hidden'));
+        document.getElementById(button.dataset.tab).classList.remove('hidden');
+      });
+    });
+  </script>
+</body>
+</html>
