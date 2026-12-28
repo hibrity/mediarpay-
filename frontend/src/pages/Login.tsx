@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Landmark } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
@@ -10,6 +10,16 @@ export default function Login() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [cryptoSignup, setCryptoSignup] = useState(false);
+
+  useEffect(() => {
+    const enabled = localStorage.getItem('mediarpay:cryptoSignup') === 'true';
+    if (enabled) {
+      setCryptoSignup(true);
+      setMode('signup');
+      localStorage.removeItem('mediarpay:cryptoSignup');
+    }
+  }, []);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -25,7 +35,7 @@ export default function Login() {
       const { data, error: authError } = await supabase.auth.signUp({
         email,
         password,
-        options: { data: { brand_name: brandName } },
+        options: { data: { brand_name: brandName, crypto_enabled: cryptoSignup } },
       });
       if (authError) {
         setError(authError.message);

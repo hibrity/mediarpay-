@@ -32,6 +32,14 @@ flowchart LR
 - `request_payout` move valor de disponível para pendente de forma atômica.
 - `process-payout` executa Pix via Asaas/Efí e `settle_payout` fecha a liquidação.
 
+## Módulo Cripto
+
+- `/crypto`: landing page para lojistas aceitarem USDT TRC-20/Polygon, USDC e Bitcoin.
+- `/checkout/crypto/:chargeId`: checkout público com QR Code, endereço copiável, cotação de 15 minutos e atualização via Supabase Realtime.
+- Dashboard → **Módulo Cripto (Plug & Play)**: cadastro de carteiras, geração de links, API Key e snippet de integração.
+- Modos de operação: **Direto (Non-Custodial On-Chain)** e **Motor Dedicado (BTCPay Server/Bitcart)** com Greenfield API, Store ID e Lightning.
+- Backend: `crypto-create-charge` e `crypto-verify-worker`, com webhooks `InvoiceSettled` e `invoice_paid`, HMAC e registro em `ledger_entries`.
+
 ## Deploy 100% pelo navegador
 
 1. No Supabase, execute `supabase/migrations/20260101000000_init_mediarpay.sql` no SQL Editor.
