@@ -42,7 +42,7 @@ Deno.serve(async (request) => {
     const { data: payoutRows, error: payoutError } = await supabase
       .from('payout_queue')
       .select('*')
-      .eq('status', 'queued')
+      .eq('status', 'pending')
       .order('created_at', { ascending: true })
       .limit(10);
     if (payoutError) {
@@ -57,7 +57,7 @@ Deno.serve(async (request) => {
           .from('payout_queue')
           .update({ status: 'processing', attempts })
           .eq('id', payout.id)
-          .eq('status', 'queued')
+          .eq('status', 'pending')
           .select('id')
           .maybeSingle();
         if (claimError) {
@@ -120,13 +120,13 @@ Deno.serve(async (request) => {
         await supabase
           .from('payout_queue')
           .update({
-            status: 'sent',
+            status: 'paid',
             reference,
             processed_at: new Date().toISOString(),
             last_error: null,
           })
           .eq('id', payout.id);
-        results.push({ id: payout.id, status: 'sent', reference });
+        results.push({ id: payout.id, status: 'paid', reference });
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Unknown error';
         const attempts = payout.attempts + 1;
@@ -146,9 +146,9 @@ Deno.serve(async (request) => {
         } else {
           await supabase
             .from('payout_queue')
-            .update({ status: 'queued', attempts, last_error: message })
+            .update({ status: 'pending', attempts, last_error: message })
             .eq('id', payout.id);
-          results.push({ id: payout.id, status: 'queued', attempts, error: message });
+          results.push({ id: payout.id, status: 'pending', attempts, error: message });
         }
       }
     }

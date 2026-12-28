@@ -10,6 +10,13 @@ type TransactionRow = {
   metadata: Record<string, unknown>;
 };
 
+type TenantRow = {
+  id: string;
+  fee_percentage: number;
+  fineract_account_id: string | null;
+  pix_key: string | null;
+};
+
 type GatewayRow = {
   provider: string;
   ledger_id: string | null;
@@ -118,6 +125,16 @@ Deno.serve(async (request) => {
       return jsonResponse({ duplicate: true, transaction_id: transaction.id }, 202);
     }
 
+    const { data: tenantRow, error: tenantError } = await supabase
+      .from('tenants')
+      .select('id,fee_percentage,fineract_account_id,pix_key')
+      .eq('id', transaction.tenant_id)
+      .single();
+    if (tenantError || !tenantRow) {
+      throw tenantError ?? new Error('Tenant not found');
+    }
+    const tenant = tenantRow as TenantRow;
+
     const { data: gatewayRows, error: gatewayError } = await supabase
       .from('tenant_gateways')
       .select('provider,ledger_id,external_account_id')
@@ -129,10 +146,11 @@ Deno.serve(async (request) => {
     const metadata = { ...(transaction.metadata ?? {}) };
 
     const totalCents = minorUnits(transaction.amount);
-    const merchantCents = Math.round(totalCents * 85 / 100);
+    const feePercentage = Number(tenant.fee_percentage);
     const marketplaceCents = Math.round(totalCents * 10 / 100);
-    const veltroCents = totalCents - merchantCents - marketplaceCents;
-    if (merchantCents < 0 || marketplaceCents < 0 || veltroCents < 0) {
+    const mediarpayCents = Math.round(totalCents * feePercentage / 100);
+    const merchantCents = totalCents - marketplaceCents - mediarpayCents;
+    if (merchantCents < 0 || marketplaceCents < 0 || mediarpayCents < 0) {
       throw new Error('Invalid split calculation');
     }
 
@@ -152,8 +170,8 @@ Deno.serve(async (request) => {
       },
       {
         source: '@world',
-        destination: '@veltro:revenue',
-        amount: veltroCents,
+        destination: '@mediarpay:revenue',
+        amount: mediarpayCents,
         asset,
       },
     ];
@@ -173,7 +191,7 @@ Deno.serve(async (request) => {
           headers,
           body: JSON.stringify({
             postings,
-            description: `viese-split:${transaction.id}`,
+            description: `mediarpay-split:${transaction.id}`,
             metadata: {
               transaction_id: transaction.id,
               tenant_id: transaction.tenant_id,
@@ -214,7 +232,7 @@ Deno.serve(async (request) => {
 
     if (!metadata.deposit_done) {
       const fineractGateway = gateways.find((gateway) => gateway.provider === 'fineract');
-      const accountId = fineractGateway?.external_account_id || metadata.fineract_account_id;
+      const accountId = fineractGateway?.external_account_id || tenant.fineract_account_id || metadata.fineract_account_id;
       if (typeof accountId !== 'string' || !accountId) {
         throw new Error('Fineract account is not configured');
       }
@@ -245,7 +263,7 @@ Deno.serve(async (request) => {
         .eq('transaction_id', transaction.id)
         .maybeSingle();
       if (!existingPayout) {
-        const destination = metadata.pix_key ?? metadata.bank_account ?? metadata.destination ?? null;
+        const destination = metadata.pix_key ?? metadata.bank_account ?? metadata.destination ?? tenant.pix_key;
         const { error: payoutError } = await supabase.from('payout_queue').insert({
           tenant_id: transaction.tenant_id,
           transaction_id: transaction.id,
@@ -254,7 +272,7 @@ Deno.serve(async (request) => {
           amount: majorUnits(merchantCents),
           currency: transaction.currency,
           provider: transaction.currency === 'BRL' ? 'pix_cnab' : 'moov_ach',
-          status: 'queued',
+          status: 'pending',
         });
         if (payoutError) {
           throw payoutError;
@@ -262,44 +280,6 @@ Deno.serve(async (request) => {
       }
       metadata.payout_queued = true;
       await supabase.from('transactions').update({ metadata }).eq('id', transaction.id);
-    }
-
-    const ownPayUrl = Deno.env.get('OWNPAY_WEBHOOK_URL');
-    if (ownPayUrl) {
-      try {
-        const ownPayHeaders: Record<string, string> = { 'content-type': 'application/json' };
-        const ownPayApiKey = Deno.env.get('OWNPAY_API_KEY');
-        if (ownPayApiKey) {
-          ownPayHeaders.Authorization = `Bearer ${ownPayApiKey}`;
-        }
-        const ownPayResponse = await fetch(ownPayUrl, {
-          method: 'POST',
-          headers: ownPayHeaders,
-          body: JSON.stringify({
-            event: 'payment.succeeded',
-            transaction_id: transaction.id,
-            tenant_id: transaction.tenant_id,
-            amount: majorUnits(totalCents),
-            currency: transaction.currency,
-            split: {
-              merchant: majorUnits(merchantCents),
-              marketplace: majorUnits(marketplaceCents),
-              veltro: majorUnits(veltroCents),
-            },
-          }),
-        });
-        if (!ownPayResponse.ok) {
-          throw new Error(`OwnPay notification failed: ${ownPayResponse.status}`);
-        }
-      } catch (error) {
-        await supabase.from('dead_letter_queue').insert({
-          tenant_id: transaction.tenant_id,
-          transaction_id: transaction.id,
-          source_table: 'ownpay',
-          payload: { transaction_id: transaction.id },
-          error: error instanceof Error ? error.message : 'OwnPay notification failed',
-        });
-      }
     }
 
     await supabase
@@ -313,7 +293,7 @@ Deno.serve(async (request) => {
       split: {
         merchant: majorUnits(merchantCents),
         marketplace: majorUnits(marketplaceCents),
-        veltro: majorUnits(veltroCents),
+        mediarpay: majorUnits(mediarpayCents),
       },
       payout_queued: true,
     });

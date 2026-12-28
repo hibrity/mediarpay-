@@ -1,72 +1,47 @@
-# Viese
+# Mediarpay
 
-Plataforma SaaS B2B white-label para orquestração de pagamentos, split contábil, contas digitais e liquidação bancária, com Supabase como backend central.
+Plataforma SaaS B2B white-label para intermediação e roteamento de pagamentos, split contábil em tempo real, contas digitais e liquidação bancária Pix/CNAB no Brasil e ACH internacional.
 
 ## Arquitetura
 
-O Viese combina Supabase PostgreSQL com RLS, Edge Functions em Deno/TypeScript, Supabase Vault, pg_cron e webhooks para orquestrar os motores de pagamento, ledger, core banking e liquidação.
+O Mediarpay usa GitHub Pages para o painel white-label em React/Vite e Supabase para PostgreSQL com RLS, Edge Functions, Vault e automações. Os motores financeiros especializados podem ser hospedados visualmente em Coolify, Easypanel ou Koyeb.
 
 ### Repositórios de referência
 
-- [Supabase](https://github.com/supabase/supabase) — PostgreSQL, RLS, Vault, Edge Functions e automações.
-- [OwnPay](https://github.com/own-pay/OwnPay) — painel white-label e gestão multi-tenant.
-- [Hyperswitch](https://github.com/juspay/hyperswitch) — roteamento de pagamentos e cofre PCI.
-- [Formance Ledger](https://github.com/formancehq/ledger) — partidas dobradas e splits.
-- [Apache Fineract](https://github.com/apache/fineract) — core banking e carteiras digitais.
-- [Moov ACH](https://github.com/moov-io/ach) — lotes de liquidação ACH.
-- [Cobrança API](https://github.com/Maxwbh/cobranca-api) — referência para Pix, boleto e CNAB no Brasil.
-
-### Fluxo
+- [Supabase](https://github.com/supabase/supabase)
+- [Hyperswitch](https://github.com/juspay/hyperswitch)
+- [Formance Ledger](https://github.com/formancehq/ledger)
+- [Apache Fineract](https://github.com/apache/fineract)
+- [Moov ACH](https://github.com/moov-io/ach)
+- [Efí](https://github.com/efipag) e [Asaas](https://github.com/asaas) como referências para conexões Pix/CNAB.
 
 ```mermaid
 flowchart LR
-  C[Cliente] --> S[Supabase PostgreSQL + RLS]
-  C --> W[Edge Function hyperswitch-webhook]
-  W --> O[Edge Function payment-orchestrator]
-  O --> H[Hyperswitch]
+  P[Painel React no GitHub Pages] --> S[Supabase Auth + PostgreSQL RLS]
+  H[Webhook Hyperswitch] --> O[Edge Function payment-orchestrator]
   O --> L[Formance Ledger]
   O --> F[Apache Fineract]
   O --> Q[(payout_queue)]
-  O --> P[OwnPay]
   Q --> V[Edge Function payout-worker]
-  V --> M[Moov ACH]
-  V --> X[Conector Pix/CNAB]
-  W -. falhas .-> D[(dead_letter_queue)]
+  V --> B[Pix/CNAB]
+  V --> A[Moov ACH]
+  O -. falhas .-> D[(dead_letter_queue)]
 ```
-
-## Regras de split
-
-Para cada pagamento aprovado, o orquestrador divide o valor em partidas dobradas:
-
-- 85% para a conta disponível do lojista.
-- 10% para a conta de taxa do marketplace.
-- 5% para a receita da Viese.
-
-Os valores são convertidos para unidades menores e os assets usam a forma `XXX/2`. O split é registrado no Formance Ledger e no Supabase, e o valor líquido é creditado na carteira do lojista no Fineract antes da entrada na fila de payout.
 
 ## Deploy 100% pelo navegador
 
-1. Crie um projeto no Supabase e anote `Project Ref`, `Project URL`, `service_role key` e a senha do banco.
-2. No GitHub, abra **Settings → Secrets and variables → Actions** e configure:
-   - `SUPABASE_PROJECT_REF`
-   - `SUPABASE_ACCESS_TOKEN`
-   - `SUPABASE_DB_PASSWORD`
-   - `SUPABASE_URL`
-   - `SUPABASE_SERVICE_ROLE_KEY`
-   - as variáveis dos motores listadas em `.env.example`.
-3. No Supabase, abra **SQL Editor** e execute `supabase/migrations/20260101000000_init_veltro_core.sql` se quiser aplicar a migration manualmente.
-4. No Supabase, abra **Edge Functions → Secrets** e cadastre as mesmas variáveis de runtime dos motores.
-5. Faça push para `main`. A action [deploy-supabase.yml](.github/workflows/deploy-supabase.yml) vincula o projeto, publica as migrations e implanta as três Edge Functions.
-6. Para a stack de motores, importe [infra/docker-compose.yml](infra/docker-compose.yml) no Coolify, Railway ou Portainer e preencha as variáveis de `.env.example` na interface do provedor.
+1. No GitHub, configure as secrets de Actions e Pages com os valores de `.env.example`.
+2. No Supabase, execute `supabase/migrations/20260101000000_init_mediarpay.sql` no SQL Editor.
+3. Cadastre as secrets das Edge Functions no dashboard do Supabase.
+4. Cada push para `main` executa [deploy-pages.yml](.github/workflows/deploy-pages.yml) para o frontend e [deploy-supabase.yml](.github/workflows/deploy-supabase.yml) para migrations e Functions.
+5. Importe [infra/docker-compose.yml](infra/docker-compose.yml) no Coolify, Easypanel ou Koyeb e preencha as variáveis de `.env.example`.
 
-Nenhuma credencial real deve ser versionada. O arquivo `.env.example` contém apenas nomes de variáveis vazios.
+Nenhuma credencial real deve ser versionada.
 
 ## Estrutura
 
-- `supabase/migrations/` — schema, constraints e políticas RLS.
-- `supabase/functions/hyperswitch-webhook/` — Recebe e valida webhooks de pagamento.
-- `supabase/functions/payment-orchestrator/` — Executa split, depósito e enqueue de payout.
-- `supabase/functions/payout-worker/` — Processa liquidações ACH e Pix/CNAB.
-- `infra/docker-compose.yml` — Stack visual dos motores.
-- `docs/openapi.yaml` — Contrato OpenAPI unificado.
-- `docs/SECURITY_CHECKLIST.md` — Checklist de RLS, Vault e operação non-custodial.
+- `frontend/` — painel white-label React, Vite, TypeScript e Tailwind.
+- `supabase/migrations/` — schema, RLS e trigger de tenant no Auth.
+- `supabase/functions/` — webhook, orquestração e worker de liquidação.
+- `infra/docker-compose.yml` — stack visual dos motores.
+- `docs/` — OpenAPI e checklist de segurança.

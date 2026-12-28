@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
-  title: Viese Payments API
+  title: Mediarpay Payments API
   version: 1.0.0
-  description: API unificada para pagamentos, splits, saldos de contas e payouts.
+  description: API unificada do Mediarpay para pagamentos, splits, saldos e payouts.
 servers:
   - url: /
 security:
@@ -199,7 +199,6 @@ components:
     PayoutRequest:
       type: object
       required:
-        - transaction_id
         - destination
         - amount
         - currency
@@ -225,7 +224,7 @@ components:
           format: uuid
         status:
           type: string
-          enum: [queued, processing, sent, failed, cancelled]
+          enum: [pending, processing, paid, failed]
         reference:
           type: string
           nullable: true
