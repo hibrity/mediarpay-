@@ -27,6 +27,9 @@ jobs:
           ASAAS_BASE_URL: ${{ secrets.ASAAS_BASE_URL }}
           STRIPE_BASE_URL: ${{ secrets.STRIPE_BASE_URL }}
           EFI_BASE_URL: ${{ secrets.EFI_BASE_URL }}
+          APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+          CRYPTO_CALLBACK_SECRET: ${{ secrets.CRYPTO_CALLBACK_SECRET }}
+          CRYPTO_EVM_RPC_URL: ${{ secrets.CRYPTO_EVM_RPC_URL }}
         run: |
           supabase secrets set \
             SUPABASE_URL="$SUPABASE_URL" \
@@ -35,8 +38,15 @@ jobs:
             ASAAS_BASE_URL="$ASAAS_BASE_URL" \
             STRIPE_BASE_URL="$STRIPE_BASE_URL" \
             EFI_BASE_URL="$EFI_BASE_URL" \
+            APP_BASE_URL="$APP_BASE_URL" \
+            CRYPTO_CALLBACK_SECRET="$CRYPTO_CALLBACK_SECRET" \
+            CRYPTO_EVM_RPC_URL="$CRYPTO_EVM_RPC_URL" \
             --project-ref "$SUPABASE_PROJECT_REF"
       - name: Publicar route-payment
         run: supabase functions deploy route-payment --project-ref "$SUPABASE_PROJECT_REF"
       - name: Publicar process-payout
         run: supabase functions deploy process-payout --project-ref "$SUPABASE_PROJECT_REF"
+      - name: Publicar crypto-create-charge
+        run: supabase functions deploy crypto-create-charge --project-ref "$SUPABASE_PROJECT_REF"
+      - name: Publicar crypto-verify-worker
+        run: supabase functions deploy crypto-verify-worker --project-ref "$SUPABASE_PROJECT_REF"

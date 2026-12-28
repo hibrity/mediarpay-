@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowUpRight, KeyRound, LayoutDashboard, LogOut, ReceiptText, Wallet } from 'lucide-react';
+import { ArrowUpRight, Bitcoin, KeyRound, LayoutDashboard, LogOut, ReceiptText, Wallet } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import CryptoPanel from './CryptoPanel';
 
 type Tenant = {
   id: string;
@@ -50,7 +51,7 @@ export default function Dashboard() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [entries, setEntries] = useState<LedgerEntry[]>([]);
   const [payouts, setPayouts] = useState<Payout[]>([]);
-  const [tab, setTab] = useState<'overview' | 'gateways' | 'splits' | 'payouts'>('overview');
+  const [tab, setTab] = useState<'overview' | 'gateways' | 'splits' | 'payouts' | 'crypto'>('overview');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -191,6 +192,7 @@ export default function Dashboard() {
           <button onClick={() => setTab('gateways')} className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm ${tab === 'gateways' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`}><KeyRound className="h-4 w-4" /> Gateways & White-Label</button>
           <button onClick={() => setTab('splits')} className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm ${tab === 'splits' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`}><ReceiptText className="h-4 w-4" /> Splits & Extrato</button>
           <button onClick={() => setTab('payouts')} className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm ${tab === 'payouts' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`}><ArrowUpRight className="h-4 w-4" /> Saques</button>
+          <button onClick={() => setTab('crypto')} className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm ${tab === 'crypto' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`}><Bitcoin className="h-4 w-4" /> Módulo Cripto</button>
         </nav>
         {error && <p className="mb-4 rounded-lg bg-red-950 p-3 text-sm text-red-300">{error}</p>}
         {message && <p className="mb-4 rounded-lg bg-emerald-950 p-3 text-sm text-emerald-300">{message}</p>}
@@ -298,6 +300,7 @@ export default function Dashboard() {
             </div>
           </section>
         )}
+        {tab === 'crypto' && <CryptoPanel />}
       </main>
     </div>
   );
