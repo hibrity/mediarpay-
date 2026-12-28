@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
-  title: Viese Payments API
+  title: Mediarpay Serverless API
   version: 1.0.0
-  description: API unificada para pagamentos, splits, saldos de contas e payouts.
+  description: API do Mediarpay para pagamentos, splits, wallets e payouts.
 servers:
   - url: /
 security:
@@ -10,7 +10,7 @@ security:
 paths:
   /v1/payments:
     post:
-      summary: Criar um pagamento
+      summary: Rotear e processar um pagamento
       requestBody:
         required: true
         content:
@@ -18,65 +18,46 @@ paths:
             schema:
               $ref: '#/components/schemas/PaymentRequest'
       responses:
-        '201':
-          description: Pagamento criado
+        '200':
+          description: Pagamento processado
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaymentResponse'
         '400':
           description: Requisição inválida
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
   /v1/splits:
-    post:
-      summary: Registrar um split contábil
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SplitRequest'
+    get:
+      summary: Listar partidas dobradas
       responses:
-        '201':
-          description: Split registrado
+        '200':
+          description: Entradas do ledger
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SplitResponse'
-        '400':
-          description: Requisição inválida
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+                type: array
+                items:
+                  $ref: '#/components/schemas/LedgerEntry'
   /v1/accounts/{id}/balance:
     get:
-      summary: Consultar saldo disponível de uma conta
+      summary: Consultar wallet do tenant
       parameters:
         - name: id
           in: path
           required: true
           schema:
             type: string
+            format: uuid
       responses:
         '200':
-          description: Saldo da conta
+          description: Saldos da wallet
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/BalanceResponse'
-        '404':
-          description: Conta não encontrada
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/WalletResponse'
   /v1/payouts:
     post:
-      summary: Criar um payout
+      summary: Solicitar uma liquidação
       requestBody:
         required: true
         content:
@@ -85,17 +66,11 @@ paths:
               $ref: '#/components/schemas/PayoutRequest'
       responses:
         '201':
-          description: Payout enfileirado
+          description: Payout criado
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/PayoutResponse'
-        '400':
-          description: Requisição inválida
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
 components:
   securitySchemes:
     bearerAuth:
@@ -105,11 +80,7 @@ components:
   schemas:
     PaymentRequest:
       type: object
-      required:
-        - tenant_id
-        - idempotency_key
-        - amount
-        - currency
+      required: [tenant_id, idempotency_key, amount, currency]
       properties:
         tenant_id:
           type: string
@@ -118,7 +89,6 @@ components:
           type: string
         amount:
           type: number
-          format: double
           exclusiveMinimum: 0
         currency:
           type: string
@@ -130,93 +100,54 @@ components:
     PaymentResponse:
       type: object
       properties:
+        success:
+          type: boolean
+        transaction_id:
+          type: string
+          format: uuid
+        gateway:
+          type: string
+        split:
+          type: object
+          additionalProperties: true
+    LedgerEntry:
+      type: object
+      properties:
         id:
           type: string
           format: uuid
-        status:
+        entry_type:
           type: string
-          enum: [pending, processing, succeeded, failed, reversed]
-        amount:
-          type: number
-          format: double
-        currency:
-          type: string
-        created_at:
-          type: string
-          format: date-time
-    SplitRequest:
-      type: object
-      required:
-        - transaction_id
-        - postings
-      properties:
-        transaction_id:
-          type: string
-          format: uuid
-        postings:
-          type: array
-          items:
-            $ref: '#/components/schemas/Posting'
-    Posting:
-      type: object
-      required:
-        - source
-        - destination
-        - amount
-        - asset
-      properties:
-        source:
-          type: string
-        destination:
+          enum: [debit, credit]
+        account:
           type: string
         amount:
           type: number
-          format: double
         asset:
           type: string
-    SplitResponse:
+    WalletResponse:
       type: object
       properties:
-        transaction_id:
+        tenant_id:
           type: string
           format: uuid
-        status:
-          type: string
-        splits:
-          type: array
-          items:
-            $ref: '#/components/schemas/Posting'
-    BalanceResponse:
-      type: object
-      properties:
-        account_id:
-          type: string
-        available:
+        available_balance:
           type: number
-          format: double
-        currency:
-          type: string
+        pending_balance:
+          type: number
     PayoutRequest:
       type: object
-      required:
-        - transaction_id
-        - destination
-        - amount
-        - currency
+      required: [amount, currency, destination]
       properties:
-        transaction_id:
-          type: string
-          format: uuid
-        destination:
-          type: string
         amount:
           type: number
-          format: double
           exclusiveMinimum: 0
         currency:
           type: string
           minLength: 3
           maxLength: 3
+        destination:
+          type: string
     PayoutResponse:
       type: object
       properties:
@@ -225,12 +156,7 @@ components:
           format: uuid
         status:
           type: string
-          enum: [queued, processing, sent, failed, cancelled]
+          enum: [pending, processing, paid, failed]
         reference:
           type: string
           nullable: true
-    Error:
-      type: object
-      properties:
-        error:
-          type: string

@@ -1,41 +1,35 @@
-# Checklist de segurança
+# Checklist de segurança Mediarpay Serverless
 
-## Row Level Security
+## RLS e tenants
 
-- [ ] Confirmar que RLS está habilitado em `tenants`, `tenant_gateways`, `transactions`, `ledger_splits`, `payout_queue` e `dead_letter_queue`.
-- [ ] Validar que todas as policies usam `public.current_tenant_id()` derivado do claim `tenant_id` do JWT.
-- [ ] Testar com dois tenants diferentes e confirmar que nenhum acessa dados do outro.
-- [ ] Confirmar que `anon` não tem acesso às tabelas.
-- [ ] Confirmar que `authenticated` não pode alterar status de pagamento, splits ou payouts.
-- [ ] Usar `service_role` somente nas Edge Functions e nunca no frontend.
+- [ ] Confirmar RLS em todas as tabelas do Supabase.
+- [ ] Validar `current_tenant_id()` como `security definer` baseado em `owner_id = auth.uid()`.
+- [ ] Testar isolamento entre dois tenants.
+- [ ] Confirmar que `route-payment` só processa transactions do tenant do caller.
+- [ ] Confirmar que `process-payout` aceita somente calls `service_role`.
 
-## Supabase Vault e secrets
+## Vault e gateways
 
-- [ ] Armazenar chaves dos tenants no Supabase Vault e referenciá-las por `vault_secret_id` em `tenant_gateways`.
-- [ ] Não versionar credenciais reais no repositório, no Docker Compose ou nas migrations.
-- [ ] Configurar secrets das Edge Functions no dashboard do Supabase ou via GitHub Actions.
-- [ ] Rotacionar `HYPERSWITCH_WEBHOOK_SECRET`, chaves de API e tokens de autenticação periodicamente.
-- [ ] Restringir o access token do GitHub e o service role key com as menores permissões possíveis.
+- [ ] Confirmar que `create_tenant_gateway_secret` grava keys em `vault.secrets`.
+- [ ] Confirmar que `tenant_gateways` guarda somente `vault_secret_id`.
+- [ ] Confirmar que `get_tenant_gateway_secret` aceita somente `service_role`.
+- [ ] Não versionar credenciais reais no repositório.
 
-## Webhooks e idempotência
+## Ledger e wallets
 
-- [ ] Validar HMAC-SHA256 do corpo bruto antes de processar qualquer evento.
-- [ ] Garantir unicidade de `transactions.idempotency_key`.
-- [ ] Tratar eventos duplicados sem repetir split, depósito ou payout.
-- [ ] Registrar falhas em `dead_letter_queue` com payload e mensagem de erro.
-- [ ] Limitar retries de payout a cinco tentativas antes de mover para dead letter.
+- [ ] Confirmar que `split_payment` é atômico e usa 85/10/5.
+- [ ] Confirmar que o trigger de `ledger_entries` atualiza available e pending balances.
+- [ ] Confirmar que `request_payout` valida saldo disponível antes de mover valores.
+- [ ] Confirmar que `settle_payout` só executa com payout em `processing`.
 
-## Operação non-custodial
+## Liquidação Pix
 
-- [ ] Confirmar que a Viese não custodia keys privadas dos lojistas.
-- [ ] Confirmar que keys de cofre PCI ficam no Hyperswitch ou no Vault, nunca no banco de dados.
-- [ ] Documentar responsável pela custódia de fundos e pelas chaves de liquidação.
-- [ ] Revisar requisitos de KYC/AML, residente fiscal e licença antes de operar com dinheiro real.
-- [ ] Manter auditoria de acesso administrativo e alertas para movimento anômalo.
+- [ ] Confirmar que `process-payout` usa Asaas ou Efí via REST.
+- [ ] Confirmar retries limitados e dead letter após cinco falhas.
+- [ ] Confirmar que settlement evita duplicação de transferência.
 
-## Deploy
+## Non-custodial
 
-- [ ] Revisar o diff antes de publicar migrations em produção.
-- [ ] Fazer backup do PostgreSQL antes de aplicar schema novo.
-- [ ] Validar que o workflow não expõe segredos nos logs.
-- [ ] Testar deploy em staging antes de liberar para produção.
+- [ ] Lojista mantém custódia das próprias keys.
+- [ ] Revisar KYC/AML e residência fiscal antes de operar com dinheiro real.
+- [ ] Manter auditoria e alertas de movimento anômalo.
